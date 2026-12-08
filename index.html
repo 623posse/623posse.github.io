@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garaje de importación</title>
+<meta name="theme-color" content="#e10f21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garaje">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:ital,wght@1,700;1,800&display=swap">
+<style>
+:root{color-scheme:dark;--fondo:#0e1014;--panel:#191c23;--linea:#313642;--texto:#f3f4f6;--suave:#a4abb8;--rojo:#e10f21;--amarillo:#ffd400;--verde:#2fd27a;--titulo:'Barlow Condensed','Arial Narrow',sans-serif;--cuerpo:Barlow,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.4 var(--cuerpo)}
+header{background:var(--rojo);padding:22px 16px 18px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-24px;top:0;bottom:0;width:130px;transform:skewX(-20deg);background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/26px 26px;opacity:.9}
+h1,h2{font-family:var(--titulo);font-style:italic;text-transform:uppercase;margin:0}
+h1{font-size:38px;line-height:1;max-width:calc(100% - 100px);position:relative}
+main{max-width:620px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.marcador{position:sticky;top:env(safe-area-inset-top,0);z-index:2;background:#000;border:2px solid var(--amarillo);border-radius:6px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#margen{font:800 italic 40px/1 var(--titulo);color:var(--verde);font-variant-numeric:tabular-nums}
+#margen.mal{color:#ff5a66}
+form{display:flex;flex-direction:column;gap:14px}
+section{background:var(--panel);border-top:4px solid var(--rojo);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px}
+h2{font-size:23px;color:var(--amarillo)}
+label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:14px;color:var(--suave);min-width:0}
+input,textarea{width:100%;min-width:0;padding:10px;font:inherit;color:var(--texto);background:var(--fondo);border:1px solid var(--linea);border-radius:4px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--amarillo);outline-offset:1px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+small{color:var(--suave)}
+button{font:700 italic 19px var(--titulo);text-transform:uppercase;padding:11px 16px;border:0;border-radius:4px;background:var(--rojo);color:#fff;cursor:pointer}
+button.sec{background:var(--amarillo);color:#111}
+button.linea{background:none;border:1px solid var(--linea);color:var(--suave);font-size:16px;padding:6px 12px}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--linea);padding-bottom:8px}
+</style>
+</head>
+<body>
+<header><h1>Garaje de importación</h1></header>
+<main>
+<div class="marcador"><span>Te queda limpio</span><span id="margen">0 €</span></div>
+<button type="button" class="linea" id="ejemplo">Ver un ejemplo (cifras inventadas)</button>
+<form id="f">
+<section><h2>El coche</h2><div class="g">
+<label>Marca y modelo<input id="modelo" name="modelo" required></label>
+<label>Año<input id="anio" name="anio" type="number"></label>
+<label>Kilómetros<input id="km" name="km" type="number"></label>
+<label>Combustible y cambio<input id="motor" name="motor"></label>
+</div>
+<label>Extras y estado<input id="extras" name="extras"></label></section>
+<section><h2>Las cuentas (€)</h2><div class="g">
+<label>Compra en Alemania<input id="compra" name="compra" type="number" min="0"></label>
+<label>Viaje o transporte<input id="viaje" name="viaje" type="number" min="0"></label>
+<label>Impuesto de matriculación<input id="impuesto" name="impuesto" type="number" min="0"></label>
+<label>ITV, gestoría y tasas<input id="papeles" name="papeles" type="number" min="0"></label>
+<label>Arreglos y limpieza<input id="arreglos" name="arreglos" type="number" min="0"></label>
+<label>Precio de venta<input id="venta" name="venta" type="number" min="0"></label>
+</div>
+<small>El impuesto pregúntaselo a la gestoría. No incluye IVA ni tus impuestos.</small></section>
+<section><h2>El anuncio</h2>
+<textarea id="anuncio" rows="9" readonly aria-label="Anuncio"></textarea>
+<button type="button" class="sec" id="copiar">Copiar anuncio</button>
+<button>Guardar en el garaje</button>
+</section>
+</form>
+<section><h2>Mi garaje</h2><ul id="lista"></ul><small>Se guarda solo en este móvil u ordenador.</small></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const f = $('f');
+const eur = n => n.toLocaleString('es-ES') + ' €';
+const datos = () => Object.fromEntries(new FormData(f));
+const margen = d => ['compra','viaje','impuesto','papeles','arreglos'].reduce((t,k) => t - Number(d[k]), Number(d.venta));
+function anuncio(d){
+return [
+[d.modelo, d.anio].filter(Boolean).join(' '),
+'',
+d.km && '• ' + Number(d.km).toLocaleString('es-ES') + ' km',
+d.motor && '• ' + d.motor,
+d.extras && '• ' + d.extras,
+'• Traído de Alemania',
+'',
+Number(d.venta) && 'Precio: ' + eur(Number(d.venta)),
+'En Badajoz. Escríbeme y vienes a verlo.'
+].filter(x => x === '' || x).join('\n');
+}
+function pintar(){
+const d = datos(), m = margen(d);
+$('margen').textContent = eur(m);
+$('margen').classList.toggle('mal', m < 0);
+$('anuncio').value = anuncio(d);
+}
+let coches = [];
+try { coches = JSON.parse(localStorage.getItem('coches')) || []; } catch {}
+function lista(){
+if (!coches.length) { const li = document.createElement('li'); li.textContent = 'Aún no has guardado ningún coche.'; $('lista').replaceChildren(li); return; }
+$('lista').replaceChildren(...coches.map((c,i) => {
+const li = document.createElement('li');
+const s = document.createElement('span');
+s.textContent = c.modelo + ' · quedan ' + eur(margen(c));
+const b = document.createElement('button');
+b.className = 'linea';
+b.textContent = 'Borrar';
+b.onclick = () => { coches.splice(i,1); guardar(); };
+li.append(s, b);
+return li;
+}));
+}
+function guardar(){ try { localStorage.setItem('coches', JSON.stringify(coches)); } catch {} lista(); }
+f.oninput = pintar;
+f.onsubmit = e => { e.preventDefault(); coches.push(datos()); guardar(); f.reset(); pintar(); };
+$('copiar').onclick = async () => {
+try { await navigator.clipboard.writeText($('anuncio').value); $('copiar').textContent = 'Copiado'; }
+catch { $('anuncio').select(); $('copiar').textContent = 'Mantén pulsado el texto y copia'; }
+setTimeout(() => $('copiar').textContent = 'Copiar anuncio', 2500);
+};
+$('ejemplo').onclick = () => {
+const e = {modelo:'Audi A3 Sportback', anio:2019, km:98000, motor:'Diésel, automático', extras:'Navegador, sensores de aparcamiento, revisiones al día', compra:12000, viaje:600, impuesto:500, papeles:400, arreglos:200, venta:16500};
+for (const [k,v] of Object.entries(e)) $(k).value = v;
+pintar();
+};
+pintar(); lista();
+</script>
+</body>
+</html>
